@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live telemetry — GripSense</title>
+<meta name="description" content="Connect your GripSense over Bluetooth to inspect raw current, voltage and incoming PWM, and record experimental data.">
+<link rel="canonical" href="https://gripsense.co/telemetry/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="telemetry.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main navigation"><a href="../" aria-label="GripSense home"><img src="../assets/gripsense-logo.svg" alt="GripSense" width="230" height="46"></a><a href="../">Back to the site</a></nav></header>
+<main class="wrap">
+<div class="intro"><p class="eyebrow">GRIPSENSE / BENCH TOOLS</p><h1>Live telemetry.</h1><p>See what your gripper is drawing. Connect your board to inspect raw sensor data and record a run.</p></div>
+<div id="compatibility" class="notice" hidden></div>
+<section class="panel connection" aria-labelledby="connection-title">
+<div><h2 id="connection-title">Bluetooth connection</h2><p id="connection-status" role="status">Disconnected. Power on your GripSense to begin.</p></div>
+<div class="actions"><button id="connect" class="primary">Connect GripSense</button><button id="disconnect" disabled>Disconnect</button></div>
+<p class="help">Use Chrome on a supported Mac, Windows, ChromeOS or Android device. Allow Bluetooth access when prompted. Only one client can connect at a time.</p>
+</section>
+<p id="message" class="message" role="status">Your data stays in this browser. Download a CSV to keep a run.</p>
+<section class="panel" aria-labelledby="mode-title">
+<div class="section-head"><div><h2 id="mode-title">Acquisition mode</h2><p id="mode-status">Connect to read the requested mode and confirm it from telemetry.</p></div><div class="actions"><button id="normal" disabled>Normal detection</button><button id="calibration" disabled>Calibration passthrough</button></div></div>
+<div id="mode-warning" class="notice">Rev A passes PWM directly from the Uno to the servo. This page cannot move the servo or cut its power.</div>
+<p class="help">Calibration bypasses the grip detector and releases J3 STATUS; baseline learning and TEACH are suspended. Normal mode restores those functions. Disconnecting leaves the board’s mode unchanged.</p>
+</section>
+<section class="metrics" aria-label="Latest measured values">
+<article class="panel"><h2>Raw current</h2><p class="value"><span id="current">—</span> <small>mA</small></p><p id="current-status">Awaiting data</p></article>
+<article class="panel"><h2>Bus voltage</h2><p class="value"><span id="voltage">—</span> <small>V</small></p><p id="voltage-status">Servo-side VIN−</p></article>
+<article class="panel"><h2>Incoming PWM</h2><p class="value"><span id="pwm">—</span> <small>µs</small></p><p id="pwm-status">Command, not shaft position</p></article>
+</section>
+<section class="panel" aria-labelledby="traces-title"><div class="section-head"><div><h2 id="traces-title">Live traces</h2><p>Last 10 seconds · device acquisition time · raw samples</p></div><span id="stream-status">No stream</span></div>
+<div class="chart"><h3>Current <span>mA</span></h3><canvas id="current-chart" role="img" aria-label="Raw current over the last ten seconds. Latest value is shown above."></canvas></div>
+<div class="chart"><h3>Voltage <span>V</span></h3><canvas id="voltage-chart" role="img" aria-label="Bus voltage over the last ten seconds. Latest value is shown above."></canvas></div>
+<div class="chart"><h3>PWM command <span>µs</span></h3><canvas id="pwm-chart" role="img" aria-label="Incoming PWM over the last ten seconds. Latest value is shown above."></canvas></div>
+<p class="help">Gaps and invalid readings break the traces. Current is signed, with no smoothing, baseline subtraction or force conversion. Current and voltage reads are sequential, not simultaneous.</p></section>
+<section class="panel" aria-labelledby="record-title"><div class="section-head"><div><h2 id="record-title">Record a run</h2><p id="record-status" role="status">No recording yet.</p></div><div class="actions"><button id="record" class="primary" disabled>Start recording</button><button id="stop" disabled>Stop</button><button id="export" disabled>Download CSV</button></div></div>
+<p class="help">Recording begins after the five-second boot settling period and confirmed mode. Only samples in that mode are recorded, including invalid readings with their raw values and flags. Disconnects, mode changes or timing resets stop the run. Export before starting another run. Maximum 360,000 samples per run (about one hour at 100 Hz).</p>
+</section>
+<section class="panel" aria-labelledby="quality-title"><h2 id="quality-title">Stream health</h2><dl class="health"><div><dt>Samples received</dt><dd id="received">0</dd></div><div><dt>Missing sample slots</dt><dd id="missing">0</dd></div><div><dt>Duplicates ignored</dt><dd id="duplicates">0</dd></div><div><dt>Malformed packets</dt><dd id="malformed">0</dd></div><div><dt>Latest sequence</dt><dd id="sequence">—</dd></div><div><dt>Device timestamp</dt><dd id="timestamp">—</dd></div><div><dt>Latest interval</dt><dd id="interval">—</dd></div><div><dt>Sensor calibration</dt><dd id="sensor">—</dd></div><div><dt>Schedule gap flag</dt><dd id="schedule">—</dd></div></dl><p class="help">Counters restart for each connection or detected timing reset. Missing slots can reflect scheduling skips or transport loss. Reconnecting always starts a new segment; continuity across a reboot cannot be assumed.</p></section>
+<details class="panel"><summary>Bench notes and protocol</summary><p>Wait at least five seconds after power-on. The Uno remains responsible for PWM commands; entering calibration will not resume a stopped Uno ramp. The firmware targets 100 Hz, but actual delivery depends on the browser, OS and radio.</p><p>CSV includes raw device timestamps, sequence numbers, validity flags and missing-slot counts. Invalid values must not be interpreted as zero. Bus voltage validity alone does not establish safe servo operation.</p><p>Use a 60-second capture to check timing and gaps, compare sensor values against instruments, and verify reconnection, both modes, STATUS, TEACH and input/output PWM on the bench.</p><p><a href="BLE_TELEMETRY.md">Read the version 1 BLE protocol</a></p></details>
+<noscript><p class="notice">JavaScript is required to connect to GripSense and display telemetry.</p></noscript>
+</main><footer class="wrap">GripSense · Bluetooth telemetry v1 · <a href="../">gripsense.co</a></footer>
+</body></html>
